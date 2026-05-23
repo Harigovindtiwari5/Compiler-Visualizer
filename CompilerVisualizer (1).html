@@ -1,0 +1,1751 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CD Compiler Design Visualizer </title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;600;700&family=Syne:wght@400;600;700;800&display=swap');
+
+:root {
+  --bg: #0a0c10;
+  --bg2: #0f1218;
+  --bg3: #151a22;
+  --border: #1e2a3a;
+  --accent: #00d4ff;
+  --accent2: #7c3aed;
+  --accent3: #10b981;
+  --accent4: #f59e0b;
+  --accent5: #ef4444;
+  --text: #e2e8f0;
+  --text2: #94a3b8;
+  --text3: #64748b;
+  --keyword: #7c3aed;
+  --identifier: #00d4ff;
+  --operator: #f59e0b;
+  --constant: #10b981;
+  --symbol: #64748b;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Syne', sans-serif;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* HEADER */
+header {
+  background: linear-gradient(135deg, #0f1218 0%, #151a22 50%, #0a0c10 100%);
+  border-bottom: 1px solid var(--border);
+  padding: 1.2rem 2rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  backdrop-filter: blur(20px);
+}
+
+header h1 {
+  font-size: 1.3rem;
+  font-weight: 800;
+  background: linear-gradient(90deg, var(--accent), var(--accent2));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  letter-spacing: -0.5px;
+}
+
+.header-meta {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.7rem;
+  color: var(--text3);
+  text-align: right;
+  line-height: 1.6;
+}
+
+.badge {
+  display: inline-block;
+  background: rgba(0,212,255,0.1);
+  border: 1px solid rgba(0,212,255,0.3);
+  color: var(--accent);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.65rem;
+  padding: 2px 8px;
+  border-radius: 4px;
+  margin-left: 8px;
+}
+
+/* MAIN LAYOUT */
+.container { display: flex; height: calc(100vh - 62px); }
+
+/* LEFT PANEL — EDITOR */
+.left-panel {
+  width: 380px;
+  min-width: 320px;
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  background: var(--bg2);
+}
+
+.panel-header {
+  padding: 0.8rem 1rem;
+  border-bottom: 1px solid var(--border);
+  font-size: 0.7rem;
+  font-family: 'JetBrains Mono', monospace;
+  color: var(--text3);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  background: var(--bg3);
+}
+
+.dot { width: 6px; height: 6px; border-radius: 50%; }
+.dot-red { background: #ef4444; }
+.dot-yellow { background: #f59e0b; }
+.dot-green { background: #10b981; }
+
+/* LANGUAGE SELECTOR */
+.lang-select {
+  display: flex;
+  gap: 0;
+  margin: 0.8rem;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.lang-btn {
+  flex: 1;
+  padding: 0.5rem;
+  background: transparent;
+  border: none;
+  color: var(--text3);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.75rem;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.lang-btn.active {
+  background: var(--accent);
+  color: #000;
+  font-weight: 700;
+}
+
+/* CODE EDITOR */
+.editor-wrap {
+  flex: 1;
+  position: relative;
+  overflow: hidden;
+  margin: 0 0.8rem;
+}
+
+.line-nums {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 32px;
+  background: var(--bg3);
+  border-right: 1px solid var(--border);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.72rem;
+  color: var(--text3);
+  padding: 8px 0;
+  line-height: 1.55rem;
+  text-align: right;
+  padding-right: 6px;
+  pointer-events: none;
+  user-select: none;
+  z-index: 2;
+}
+
+#code-editor {
+  width: 100%;
+  height: 100%;
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-radius: 0 6px 6px 0;
+  color: var(--text);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.78rem;
+  line-height: 1.55rem;
+  padding: 8px 10px 8px 40px;
+  resize: none;
+  outline: none;
+  tab-size: 4;
+  white-space: pre;
+  overflow: auto;
+  spellcheck: false;
+  transition: border-color 0.2s;
+}
+
+#code-editor:focus { border-color: var(--accent); }
+
+/* CONTROLS */
+.controls {
+  padding: 0.8rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  border-top: 1px solid var(--border);
+}
+
+.run-btn {
+  width: 100%;
+  padding: 0.7rem;
+  background: linear-gradient(135deg, var(--accent), #0099cc);
+  border: none;
+  border-radius: 6px;
+  color: #000;
+  font-family: 'Syne', sans-serif;
+  font-weight: 700;
+  font-size: 0.85rem;
+  cursor: pointer;
+  transition: all 0.2s;
+  letter-spacing: 0.5px;
+}
+
+.run-btn:hover { opacity: 0.85; transform: translateY(-1px); }
+.run-btn:active { transform: translateY(0); }
+
+.step-btn {
+  width: 100%;
+  padding: 0.55rem;
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--text2);
+  font-family: 'Syne', sans-serif;
+  font-weight: 600;
+  font-size: 0.8rem;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.step-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+/* STAGE PROGRESS */
+.stage-progress {
+  padding: 0.8rem;
+  border-top: 1px solid var(--border);
+}
+
+.stage-dots {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  justify-content: center;
+}
+
+.stage-dot {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 2px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.6rem;
+  font-weight: 700;
+  color: var(--text3);
+  transition: all 0.3s;
+  cursor: pointer;
+  position: relative;
+}
+
+.stage-dot.active {
+  border-color: var(--accent);
+  background: rgba(0,212,255,0.15);
+  color: var(--accent);
+  transform: scale(1.2);
+}
+
+.stage-dot.done {
+  border-color: var(--accent3);
+  background: rgba(16,185,129,0.15);
+  color: var(--accent3);
+}
+
+.stage-dot:hover:not(.active) { border-color: var(--text2); color: var(--text2); }
+
+/* RIGHT PANEL — OUTPUT */
+.right-panel {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+/* STAGE TABS */
+.stage-tabs {
+  display: flex;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg2);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.stage-tabs::-webkit-scrollbar { display: none; }
+
+.stage-tab {
+  padding: 0.7rem 1rem;
+  border: none;
+  background: transparent;
+  color: var(--text3);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.68rem;
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  white-space: nowrap;
+  transition: all 0.2s;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.stage-tab.active {
+  color: var(--accent);
+  border-bottom-color: var(--accent);
+  background: rgba(0,212,255,0.05);
+}
+
+.stage-tab.done { color: var(--accent3); }
+.stage-tab:hover:not(.active) { color: var(--text2); }
+
+.tab-num {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.55rem;
+}
+
+.stage-tab.active .tab-num { background: var(--accent); color: #000; }
+.stage-tab.done .tab-num { background: var(--accent3); color: #000; }
+
+/* STAGE OUTPUT */
+.stage-output {
+  flex: 1;
+  overflow: auto;
+  padding: 1.5rem;
+  display: none;
+}
+
+.stage-output.active { display: block; }
+
+/* WELCOME */
+.welcome {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  text-align: center;
+  color: var(--text3);
+  gap: 1rem;
+}
+
+.welcome h2 { font-size: 2rem; font-weight: 800; color: var(--text2); }
+.welcome p { font-size: 0.9rem; max-width: 400px; line-height: 1.6; }
+
+.pipeline-preview {
+  display: flex;
+  align-items: center;
+  gap: 0;
+  margin-top: 1rem;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px;
+}
+
+.pp-stage {
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 6px 10px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.65rem;
+  color: var(--text3);
+}
+
+.pp-arrow { color: var(--text3); font-size: 0.8rem; }
+
+/* STAGE HEADER */
+.stage-header {
+  margin-bottom: 1.5rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.stage-title {
+  font-size: 1.4rem;
+  font-weight: 800;
+  margin-bottom: 0.3rem;
+}
+
+.stage-desc {
+  font-size: 0.8rem;
+  color: var(--text3);
+  font-family: 'JetBrains Mono', monospace;
+}
+
+/* TOKEN TABLE */
+.table-wrap {
+  overflow-x: auto;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  margin-bottom: 1rem;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.73rem;
+}
+
+thead tr {
+  background: var(--bg3);
+  border-bottom: 1px solid var(--border);
+}
+
+th {
+  padding: 0.6rem 0.8rem;
+  text-align: left;
+  color: var(--text3);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  font-size: 0.63rem;
+}
+
+tbody tr {
+  border-bottom: 1px solid rgba(30,42,58,0.5);
+  transition: background 0.15s;
+}
+
+tbody tr:hover { background: rgba(255,255,255,0.02); }
+tbody tr:last-child { border-bottom: none; }
+
+td { padding: 0.5rem 0.8rem; color: var(--text2); }
+
+/* TOKEN TYPE BADGES */
+.tok { display: inline-block; padding: 2px 8px; border-radius: 4px; font-weight: 600; font-size: 0.65rem; }
+.tok-KEYWORD { background: rgba(124,58,237,0.2); color: #a78bfa; border: 1px solid rgba(124,58,237,0.3); }
+.tok-IDENTIFIER { background: rgba(0,212,255,0.15); color: var(--accent); border: 1px solid rgba(0,212,255,0.3); }
+.tok-OPERATOR { background: rgba(245,158,11,0.15); color: #fbbf24; border: 1px solid rgba(245,158,11,0.3); }
+.tok-CONSTANT { background: rgba(16,185,129,0.15); color: #34d399; border: 1px solid rgba(16,185,129,0.3); }
+.tok-SYMBOL { background: rgba(100,116,139,0.15); color: #94a3b8; border: 1px solid rgba(100,116,139,0.3); }
+
+/* STATS ROW */
+.stats-row {
+  display: flex;
+  gap: 1rem;
+  margin-bottom: 1rem;
+  flex-wrap: wrap;
+}
+
+.stat-card {
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 0.8rem 1.2rem;
+  flex: 1;
+  min-width: 100px;
+}
+
+.stat-num {
+  font-size: 1.8rem;
+  font-weight: 800;
+  font-family: 'JetBrains Mono', monospace;
+}
+
+.stat-label {
+  font-size: 0.65rem;
+  color: var(--text3);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin-top: 2px;
+}
+
+/* SYNTAX RESULTS */
+.syntax-result {
+  padding: 0.8rem 1rem;
+  border-radius: 6px;
+  margin-bottom: 0.6rem;
+  border-left: 3px solid;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.72rem;
+}
+
+.syntax-valid {
+  background: rgba(16,185,129,0.08);
+  border-color: var(--accent3);
+  color: #34d399;
+}
+
+.syntax-invalid {
+  background: rgba(239,68,68,0.08);
+  border-color: var(--accent5);
+  color: #f87171;
+}
+
+.syntax-result .sig {
+  color: var(--text3);
+  font-size: 0.65rem;
+  margin-top: 4px;
+  word-break: break-all;
+}
+
+/* AST SVG */
+#ast-svg { width: 100%; min-height: 300px; overflow: auto; }
+
+/* TAC TABLE */
+.tac-compare {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.tac-panel {
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.tac-panel-header {
+  padding: 0.5rem 0.8rem;
+  border-bottom: 1px solid var(--border);
+  font-size: 0.65rem;
+  color: var(--text3);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  font-family: 'JetBrains Mono', monospace;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.opt-badge {
+  display: inline-block;
+  padding: 1px 6px;
+  border-radius: 3px;
+  font-size: 0.58rem;
+  font-weight: 700;
+}
+
+.opt-fold { background: rgba(245,158,11,0.2); color: #fbbf24; }
+.opt-dead { background: rgba(239,68,68,0.2); color: #f87171; }
+.opt-cse { background: rgba(124,58,237,0.2); color: #a78bfa; }
+.opt-str { background: rgba(16,185,129,0.2); color: #34d399; }
+.opt-none { background: rgba(100,116,139,0.2); color: #94a3b8; }
+
+/* TERMINAL */
+.terminal {
+  background: #000;
+  border: 1px solid #333;
+  border-radius: 8px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.78rem;
+  overflow: hidden;
+}
+
+.terminal-titlebar {
+  background: #1a1a1a;
+  padding: 0.5rem 0.8rem;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border-bottom: 1px solid #333;
+}
+
+.terminal-body {
+  padding: 1rem;
+  min-height: 200px;
+  color: #00ff88;
+  line-height: 1.7;
+  white-space: pre-wrap;
+}
+
+.terminal-prompt { color: #7c3aed; }
+.terminal-output { color: #00ff88; }
+.terminal-error { color: #ef4444; }
+.terminal-info { color: #94a3b8; }
+.terminal-cursor {
+  display: inline-block;
+  width: 8px;
+  height: 1em;
+  background: #00ff88;
+  animation: blink 1s infinite;
+  vertical-align: text-bottom;
+}
+
+@keyframes blink { 0%,50% { opacity: 1; } 51%,100% { opacity: 0; } }
+
+/* FLOWCHART */
+#flowchart-svg {
+  width: 100%;
+  min-height: 400px;
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+/* SYMBOL TABLE HEX */
+.hex { color: var(--accent3); }
+.scope-global { color: #a78bfa; }
+.scope-local { color: #fbbf24; }
+
+/* ERROR TOAST */
+.error-toast {
+  position: fixed;
+  bottom: 20px;
+  right: 20px;
+  background: #1a0a0a;
+  border: 1px solid var(--accent5);
+  color: #f87171;
+  padding: 0.8rem 1.2rem;
+  border-radius: 8px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.75rem;
+  z-index: 1000;
+  display: none;
+  max-width: 350px;
+  animation: slideIn 0.3s ease;
+}
+
+@keyframes slideIn { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+
+/* SCROLLBAR */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: var(--bg); }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: var(--text3); }
+
+/* INFO BOX */
+.info-box {
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 1rem;
+  margin-bottom: 1rem;
+  font-size: 0.75rem;
+  color: var(--text2);
+  line-height: 1.6;
+}
+
+.info-box strong { color: var(--accent); }
+
+/* OPTIMIZATION SUMMARY */
+.opt-summary {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  margin-bottom: 1rem;
+}
+
+.opt-item {
+  padding: 0.4rem 0.8rem;
+  border-radius: 6px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.65rem;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.section-label {
+  font-size: 0.65rem;
+  color: var(--text3);
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  font-family: 'JetBrains Mono', monospace;
+  margin-bottom: 0.5rem;
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>⚡ CD Compiler Design Visualizer</h1>
+    
+    <span class="badge">7-Stage Pipeline</span>
+  </div>
+  <div class="header-meta">
+    
+    Hari Govind Tiwari · 2308390100029<br>
+    
+  </div>
+</header>
+
+<div class="container">
+
+  <!-- LEFT: EDITOR -->
+  <div class="left-panel">
+    <div class="panel-header">
+      <div class="dot dot-red"></div>
+      <div class="dot dot-yellow"></div>
+      <div class="dot dot-green"></div>
+      <span style="margin-left:4px">Source Code Editor</span>
+    </div>
+
+    <div class="lang-select">
+      <button class="lang-btn active" onclick="setLang('c')" id="btn-c">C / C++</button>
+      <button class="lang-btn" onclick="setLang('py')" id="btn-py">Python</button>
+    </div>
+
+    <div class="editor-wrap">
+      <div class="line-nums" id="line-nums">1</div>
+      <textarea id="code-editor" spellcheck="false" oninput="updateLineNums()" onkeydown="handleTab(event)">int a = 10;
+float b = a + 5;
+int c = 3 + 4;
+int x = a * 2;
+int result = c + x;</textarea>
+    </div>
+
+    <div class="controls">
+      <button class="run-btn" onclick="runAll()">▶ Run Compiler (All 7 Stages)</button>
+      <button class="step-btn" onclick="runStep()">⏭ Next Stage</button>
+    </div>
+
+    <div class="stage-progress">
+      <div class="section-label" style="margin-bottom:0.5rem;text-align:center">Stage Progress</div>
+      <div class="stage-dots">
+        <div class="stage-dot" id="sdot-0" onclick="showStage(0)" title="Lexical Analysis">1</div>
+        <div class="stage-dot" id="sdot-1" onclick="showStage(1)" title="Symbol Table">2</div>
+        <div class="stage-dot" id="sdot-2" onclick="showStage(2)" title="Syntax Analysis">3</div>
+        <div class="stage-dot" id="sdot-3" onclick="showStage(3)" title="AST">4</div>
+        <div class="stage-dot" id="sdot-4" onclick="showStage(4)" title="TAC / Optimization">5</div>
+        <div class="stage-dot" id="sdot-5" onclick="showStage(5)" title="Output Simulation">6</div>
+        <div class="stage-dot" id="sdot-6" onclick="showStage(6)" title="Flowchart">7</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- RIGHT: OUTPUT -->
+  <div class="right-panel">
+    <div class="stage-tabs">
+      <button class="stage-tab" id="tab-welcome" onclick="showTab('welcome')">🏠 Home</button>
+      <button class="stage-tab" id="tab-0" onclick="showTab(0)"><span class="tab-num">1</span>Lexical</button>
+      <button class="stage-tab" id="tab-1" onclick="showTab(1)"><span class="tab-num">2</span>Symbol Table</button>
+      <button class="stage-tab" id="tab-2" onclick="showTab(2)"><span class="tab-num">3</span>Syntax</button>
+      <button class="stage-tab" id="tab-3" onclick="showTab(3)"><span class="tab-num">4</span>AST</button>
+      <button class="stage-tab" id="tab-4" onclick="showTab(4)"><span class="tab-num">5</span>TAC / Opt.</button>
+      <button class="stage-tab" id="tab-5" onclick="showTab(5)"><span class="tab-num">6</span>Output</button>
+      <button class="stage-tab" id="tab-6" onclick="showTab(6)"><span class="tab-num">7</span>Flowchart</button>
+    </div>
+
+    <!-- WELCOME -->
+    <div class="stage-output active" id="out-welcome">
+      <div class="welcome">
+        <h2>Compiler Visualizer</h2>
+        <p>Write C or Python code, click <strong style="color:var(--accent)">Run Compiler</strong> to watch it process through all 7 stages of compilation live.</p>
+        <div class="pipeline-preview">
+          <div class="pp-stage">Lexical</div><span class="pp-arrow">→</span>
+          <div class="pp-stage">Symbol Table</div><span class="pp-arrow">→</span>
+          <div class="pp-stage">Syntax</div><span class="pp-arrow">→</span>
+          <div class="pp-stage">AST</div><span class="pp-arrow">→</span>
+          <div class="pp-stage">TAC/Opt</div><span class="pp-arrow">→</span>
+          <div class="pp-stage">Output</div><span class="pp-arrow">→</span>
+          <div class="pp-stage">Flowchart</div>
+        </div>
+        <div style="margin-top:1rem;font-family:'JetBrains Mono',monospace;font-size:0.72rem;color:var(--text3)">
+         
+        </div>
+      </div>
+    </div>
+
+    <!-- STAGE 1: LEXICAL -->
+    <div class="stage-output" id="out-0">
+      <div class="stage-header">
+        <div class="stage-title" style="color:var(--accent)">Stage 1 — Lexical Analysis</div>
+        <div class="stage-desc">Tokenize source code into lexemes with type classification</div>
+      </div>
+      <div class="stats-row" id="lex-stats"></div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>#</th><th>Lexeme</th><th>Token Type</th><th>Description</th></tr></thead>
+          <tbody id="lex-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- STAGE 2: SYMBOL TABLE -->
+    <div class="stage-output" id="out-1">
+      <div class="stage-header">
+        <div class="stage-title" style="color:#a78bfa">Stage 2 — Symbol Table</div>
+        <div class="stage-desc">Extract identifiers and store metadata: name, type, scope, hex address</div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>#</th><th>Name</th><th>Type</th><th>Kind</th><th>Scope</th><th>Value</th><th>Hex Addr</th></tr></thead>
+          <tbody id="sym-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- STAGE 3: SYNTAX -->
+    <div class="stage-output" id="out-2">
+      <div class="stage-header">
+        <div class="stage-title" style="color:#fbbf24">Stage 3 — Syntax Analysis</div>
+        <div class="stage-desc">Validate token sequences using BNF grammar pattern matching</div>
+      </div>
+      <div class="info-box" id="bnf-rules"></div>
+      <div id="syntax-results"></div>
+    </div>
+
+    <!-- STAGE 4: AST -->
+    <div class="stage-output" id="out-3">
+      <div class="stage-header">
+        <div class="stage-title" style="color:#34d399">Stage 4 — Parse Tree / AST</div>
+        <div class="stage-desc">Abstract Syntax Tree rendered as interactive SVG diagram</div>
+      </div>
+      <svg id="ast-svg" xmlns="http://www.w3.org/2000/svg"></svg>
+    </div>
+
+    <!-- STAGE 5: TAC -->
+    <div class="stage-output" id="out-4">
+      <div class="stage-header">
+        <div class="stage-title" style="color:#f87171">Stage 5 — Code Optimization / TAC</div>
+        <div class="stage-desc">Three-Address Code with 4 optimization passes applied</div>
+      </div>
+      <div class="opt-summary" id="opt-summary"></div>
+      <div class="tac-compare">
+        <div class="tac-panel">
+          <div class="tac-panel-header">📄 Raw TAC (Before Optimization)</div>
+          <table>
+            <thead><tr><th>#</th><th>Result</th><th>Arg1</th><th>Op</th><th>Arg2</th></tr></thead>
+            <tbody id="tac-raw-tbody"></tbody>
+          </table>
+        </div>
+        <div class="tac-panel">
+          <div class="tac-panel-header">✨ Optimized TAC (After Passes)</div>
+          <table>
+            <thead><tr><th>#</th><th>Result</th><th>Arg1</th><th>Op</th><th>Arg2</th><th>Pass</th></tr></thead>
+            <tbody id="tac-opt-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- STAGE 6: OUTPUT -->
+    <div class="stage-output" id="out-5">
+      <div class="stage-header">
+        <div class="stage-title" style="color:#60a5fa">Stage 6 — Output Simulation</div>
+        <div class="stage-desc">Execute TAC instructions and display printf/print results in terminal</div>
+      </div>
+      <div class="terminal">
+        <div class="terminal-titlebar">
+          <div class="dot dot-red"></div>
+          <div class="dot dot-yellow"></div>
+          <div class="dot dot-green"></div>
+          <span style="margin-left:8px;font-family:'JetBrains Mono',monospace;font-size:0.65rem;color:#666">compiler-output — bash</span>
+        </div>
+        <div class="terminal-body" id="terminal-body"></div>
+      </div>
+      <div class="table-wrap" style="margin-top:1rem">
+        <table>
+          <thead><tr><th>Variable</th><th>Final Value</th><th>Type</th></tr></thead>
+          <tbody id="mem-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- STAGE 7: FLOWCHART -->
+    <div class="stage-output" id="out-6">
+      <div class="stage-header">
+        <div class="stage-title" style="color:#fb923c">Stage 7 — Flowchart Generation</div>
+        <div class="stage-desc">Auto-generated SVG flowchart from AST using standard notation</div>
+      </div>
+      <div class="info-box" style="font-size:0.7rem;margin-bottom:1rem">
+        <strong>Shape Legend:</strong> &nbsp;
+        🔵 Oval = Start/End &nbsp;|&nbsp;
+        🟦 Rectangle = Process/Declaration &nbsp;|&nbsp;
+        🔷 Diamond = Condition/Decision &nbsp;|&nbsp;
+        ⬡ Hexagon = Loop &nbsp;|&nbsp;
+        ▱ Parallelogram = I/O (print)
+      </div>
+      <svg id="flowchart-svg" xmlns="http://www.w3.org/2000/svg"></svg>
+    </div>
+
+  </div>
+</div>
+
+<div class="error-toast" id="error-toast"></div>
+
+<script>
+// ================================================================
+// COMPILER ENGINE — All 7 Stages
+// ================================================================
+
+let currentLang = 'c';
+let currentStep = -1;
+let compileResults = null;
+const STAGE_COUNT = 7;
+
+// ----------------------------------------------------------------
+// STAGE 1: LEXER
+// ----------------------------------------------------------------
+const C_KEYWORDS = ['int','float','double','char','void','if','else','while','for','do','return','break','continue','switch','case','struct','typedef','const','long','short','unsigned','signed','printf','scanf','include'];
+const PY_KEYWORDS = ['def','class','if','elif','else','while','for','in','return','import','from','as','True','False','None','and','or','not','break','continue','pass','try','except','finally','with','lambda','print','input','range'];
+
+function tokenize(src, lang) {
+  const tokens = [];
+  const keywords = lang === 'py' ? PY_KEYWORDS : C_KEYWORDS;
+  let i = 0;
+  while (i < src.length) {
+    // Skip whitespace
+    if (/\s/.test(src[i])) { i++; continue; }
+    // Skip line comments
+    if (src[i]==='/' && src[i+1]==='/') { while(i<src.length && src[i]!=='\n') i++; continue; }
+    if (src[i]==='#' && lang==='py') { while(i<src.length && src[i]!=='\n') i++; continue; }
+    // String literals
+    if (src[i]==='"' || src[i]==="'") {
+      let q=src[i], val=q; i++;
+      while(i<src.length && src[i]!==q) { val+=src[i]; i++; }
+      val+=q; i++;
+      tokens.push({type:'CONSTANT', value:val, desc:'String literal'});
+      continue;
+    }
+    // Numbers
+    if (/\d/.test(src[i])) {
+      let val='';
+      while(i<src.length && /[\d.]/.test(src[i])) { val+=src[i]; i++; }
+      tokens.push({type:'CONSTANT', value:val, desc:'Numeric literal'});
+      continue;
+    }
+    // Identifiers / Keywords
+    if (/[a-zA-Z_]/.test(src[i])) {
+      let val='';
+      while(i<src.length && /[\w]/.test(src[i])) { val+=src[i]; i++; }
+      if (keywords.includes(val)) {
+        tokens.push({type:'KEYWORD', value:val, desc:`Reserved word`});
+      } else {
+        tokens.push({type:'IDENTIFIER', value:val, desc:'User-defined name'});
+      }
+      continue;
+    }
+    // Operators (2-char)
+    const twoChar = src.slice(i,i+2);
+    if (['==','!=','<=','>=','+=','-=','*=','/=','++','--','<<','>>','&&','||'].includes(twoChar)) {
+      tokens.push({type:'OPERATOR', value:twoChar, desc:'Compound operator'});
+      i+=2; continue;
+    }
+    // Operators (1-char)
+    if ('+-*/=<>%&|^!~'.includes(src[i])) {
+      tokens.push({type:'OPERATOR', value:src[i], desc:'Arithmetic/assignment operator'});
+      i++; continue;
+    }
+    // Symbols
+    if ('{};,()[]'.includes(src[i])) {
+      tokens.push({type:'SYMBOL', value:src[i], desc:'Delimiter/punctuator'});
+      i++; continue;
+    }
+    i++;
+  }
+  return tokens;
+}
+
+// ----------------------------------------------------------------
+// STAGE 2: SYMBOL TABLE
+// ----------------------------------------------------------------
+function buildSymbolTable(tokens) {
+  const table = [];
+  const seen = new Set();
+  let curType = 'unknown';
+  let addrCounter = 0x1000;
+
+  for (let i = 0; i < tokens.length; i++) {
+    const tok = tokens[i];
+    if (tok.type === 'KEYWORD' && ['int','float','double','char','long','short'].includes(tok.value)) {
+      curType = tok.value;
+    }
+    if (tok.type === 'IDENTIFIER' && !seen.has(tok.value)) {
+      // Determine value if available (look for = followed by CONSTANT)
+      let val = '—';
+      if (tokens[i+1] && tokens[i+1].value === '=') {
+        if (tokens[i+2] && tokens[i+2].type === 'CONSTANT') val = tokens[i+2].value;
+        else if (tokens[i+2]) val = tokens[i+2].value + '...';
+      }
+      seen.add(tok.value);
+      table.push({
+        name: tok.value,
+        type: curType,
+        kind: curType !== 'unknown' ? 'variable' : 'identifier',
+        scope: 'global',
+        value: val,
+        addr: '0x' + addrCounter.toString(16).toUpperCase()
+      });
+      addrCounter += 4;
+    }
+  }
+  return table;
+}
+
+// ----------------------------------------------------------------
+// STAGE 3: SYNTAX ANALYSIS
+// ----------------------------------------------------------------
+const VALID_PATTERNS = [
+  {pattern: 'KEYWORD IDENTIFIER OPERATOR CONSTANT SYMBOL', rule: 'Rule 1: Declaration with literal'},
+  {pattern: 'KEYWORD IDENTIFIER OPERATOR IDENTIFIER OPERATOR CONSTANT SYMBOL', rule: 'Rule 2: Decl with binary expr'},
+  {pattern: 'KEYWORD IDENTIFIER OPERATOR IDENTIFIER SYMBOL', rule: 'Rule 3: Decl with identifier'},
+  {pattern: 'IDENTIFIER OPERATOR CONSTANT SYMBOL', rule: 'Rule 4: Assignment with literal'},
+  {pattern: 'IDENTIFIER OPERATOR IDENTIFIER SYMBOL', rule: 'Rule 5: Assignment with identifier'},
+  {pattern: 'KEYWORD IDENTIFIER OPERATOR IDENTIFIER OPERATOR IDENTIFIER SYMBOL', rule: 'Rule 6: Decl with two identifiers'},
+  {pattern: 'IDENTIFIER OPERATOR IDENTIFIER OPERATOR CONSTANT SYMBOL', rule: 'Rule 7: Assign binary expr'},
+  {pattern: 'IDENTIFIER OPERATOR IDENTIFIER OPERATOR IDENTIFIER SYMBOL', rule: 'Rule 8: Assign two identifiers'},
+  {pattern: 'KEYWORD SYMBOL IDENTIFIER OPERATOR CONSTANT SYMBOL', rule: 'Rule 9: While/if condition'},
+  {pattern: 'KEYWORD IDENTIFIER OPERATOR CONSTANT OPERATOR CONSTANT SYMBOL', rule: 'Rule 10: Decl with two constants'},
+];
+
+function syntaxAnalysis(tokens) {
+  const results = [];
+  let stmt = [];
+  for (let i = 0; i < tokens.length; i++) {
+    stmt.push(tokens[i]);
+    if (tokens[i].type === 'SYMBOL' && tokens[i].value === ';') {
+      const sig = stmt.map(t => t.type).join(' ');
+      const match = VALID_PATTERNS.find(p => p.pattern === sig);
+      results.push({
+        stmt: stmt.map(t=>t.value).join(' '),
+        sig,
+        valid: !!match,
+        rule: match ? match.rule : null,
+        message: match ? `Valid — ${match.rule}` : `Syntax error — unexpected pattern`
+      });
+      stmt = [];
+    }
+  }
+  // Unclosed statement
+  if (stmt.length > 0) {
+    results.push({
+      stmt: stmt.map(t=>t.value).join(' '),
+      sig: stmt.map(t=>t.type).join(' '),
+      valid: false,
+      rule: null,
+      message: 'Syntax error — missing semicolon'
+    });
+  }
+  return results;
+}
+
+// ----------------------------------------------------------------
+// STAGE 4: AST BUILDER
+// ----------------------------------------------------------------
+function buildAST(tokens) {
+  const nodes = [];
+  let id = 0;
+  const mk = (kind, val, left=null, right=null) => ({id:id++, kind, val, left, right, next:null});
+
+  const root = mk('PROGRAM', 'PROGRAM');
+  let tail = null;
+  let i = 0;
+
+  while (i < tokens.length) {
+    // Collect statement
+    let stmt = [];
+    let start = i;
+    while (i < tokens.length) {
+      stmt.push(tokens[i]);
+      if (tokens[i].type === 'SYMBOL' && tokens[i].value === ';') { i++; break; }
+      i++;
+    }
+    if (stmt.length === 0) continue;
+    // Remove trailing semicolon
+    if (stmt[stmt.length-1].value === ';') stmt.pop();
+
+    let node = parseStmt(stmt, mk);
+    if (!node) continue;
+    if (!root.left) root.left = node;
+    else tail.next = node;
+    tail = node;
+  }
+  return root;
+}
+
+function parseExpr(toks, mk) {
+  if (toks.length === 0) return mk('NUM','?');
+  if (toks.length === 1) {
+    return toks[0].type === 'CONSTANT'
+      ? mk('NUM', toks[0].value)
+      : mk('IDENT', toks[0].value);
+  }
+  // Find binary operator
+  for (let i = 1; i < toks.length; i++) {
+    if (toks[i].type === 'OPERATOR' && toks[i].value !== '=') {
+      const op = mk('BINOP', toks[i].value);
+      op.left = parseExpr(toks.slice(0, i), mk);
+      op.right = parseExpr(toks.slice(i+1), mk);
+      return op;
+    }
+  }
+  return mk('IDENT', toks[0].value);
+}
+
+function parseStmt(stmt, mk) {
+  if (stmt.length === 0) return null;
+  // Declaration: KEYWORD IDENT = expr
+  if (stmt[0].type === 'KEYWORD' && stmt[1] && stmt[1].type === 'IDENTIFIER') {
+    const node = mk('DECL', stmt[0].value + ' ' + stmt[1].value);
+    if (stmt[2] && stmt[2].value === '=') {
+      node.right = parseExpr(stmt.slice(3), mk);
+    }
+    return node;
+  }
+  // Assignment: IDENT = expr
+  if (stmt[0].type === 'IDENTIFIER' && stmt[1] && stmt[1].value === '=') {
+    const node = mk('ASSIGN', stmt[0].value);
+    node.right = parseExpr(stmt.slice(2), mk);
+    return node;
+  }
+  // If/while
+  if (stmt[0].type === 'KEYWORD' && ['if','while','for'].includes(stmt[0].value)) {
+    return mk('CONTROL', stmt[0].value);
+  }
+  // Print
+  if (stmt[0].value === 'printf' || stmt[0].value === 'print') {
+    const node = mk('PRINT', stmt[0].value);
+    const inner = stmt.slice(2, stmt.length - (stmt[stmt.length-1].value===')'?1:0));
+    if (inner.length) node.right = parseExpr(inner, mk);
+    return node;
+  }
+  return mk('STMT', stmt.map(t=>t.value).join(' '));
+}
+
+// ----------------------------------------------------------------
+// STAGE 5: TAC + OPTIMIZATION
+// ----------------------------------------------------------------
+let tmpCounter = 0;
+function newTmp() { return 't' + (tmpCounter++); }
+
+function generateTAC(ast) {
+  tmpCounter = 0;
+  const instrs = [];
+  const emit = (result, arg1, op, arg2) => instrs.push({result,arg1,op:op||'',arg2:arg2||'',dead:false,opt:''});
+
+  function gen(node) {
+    if (!node) return '';
+    if (node.kind === 'NUM' || node.kind === 'IDENT') return node.val;
+    if (node.kind === 'BINOP') {
+      const l = gen(node.left);
+      const r = gen(node.right);
+      const t = newTmp();
+      emit(t, l, node.val, r);
+      return t;
+    }
+    if (node.kind === 'DECL' || node.kind === 'ASSIGN') {
+      const name = node.val.includes(' ') ? node.val.split(' ')[1] : node.val;
+      const rhs = gen(node.right);
+      emit(name, rhs, '', '');
+      return name;
+    }
+    if (node.kind === 'PRINT') {
+      const val = gen(node.right);
+      emit('__print__', val, '', '');
+    }
+    if (node.kind === 'PROGRAM') {
+      let s = node.left;
+      while (s) { tmpCounter = 0; gen(s); s = s.next; }
+    }
+    return '';
+  }
+  gen(ast);
+  return instrs;
+}
+
+function isNum(s) { return s !== '' && !isNaN(Number(s)); }
+
+function optimizeTAC(raw) {
+  // Deep copy
+  const instrs = raw.map(i => ({...i}));
+  let foldCount=0, deadCount=0, cseCount=0, strCount=0;
+
+  // Pass 1: Constant Folding
+  for (const ins of instrs) {
+    if (!ins.op || ins.dead) continue;
+    if (isNum(ins.arg1) && isNum(ins.arg2)) {
+      const a = Number(ins.arg1), b = Number(ins.arg2);
+      let r;
+      if (ins.op==='+') r=a+b;
+      else if (ins.op==='-') r=a-b;
+      else if (ins.op==='*') r=a*b;
+      else if (ins.op==='/' && b!==0) r=a/b;
+      if (r !== undefined) {
+        ins.arg1 = String(r); ins.op=''; ins.arg2='';
+        ins.opt = 'Const Fold'; foldCount++;
+      }
+    }
+  }
+
+  // Pass 2: Strength Reduction (multiply/divide by power of 2)
+  for (const ins of instrs) {
+    if (ins.dead || ins.opt) continue;
+    if (ins.op === '*' && isNum(ins.arg2)) {
+      const b = Number(ins.arg2);
+      if (b>0 && (b&(b-1))===0) {
+        ins.arg2 = String(Math.log2(b)); ins.op = '<<';
+        ins.opt = 'Str Reduce'; strCount++;
+      }
+    }
+    if (ins.op === '/' && isNum(ins.arg2)) {
+      const b = Number(ins.arg2);
+      if (b>0 && (b&(b-1))===0) {
+        ins.arg2 = String(Math.log2(b)); ins.op = '>>';
+        ins.opt = 'Str Reduce'; strCount++;
+      }
+    }
+  }
+
+  // Pass 3: CSE
+  for (let i=0; i<instrs.length; i++) {
+    if (instrs[i].dead || !instrs[i].op) continue;
+    for (let j=i+1; j<instrs.length; j++) {
+      if (!instrs[j].dead && instrs[j].op === instrs[i].op
+        && instrs[j].arg1 === instrs[i].arg1
+        && instrs[j].arg2 === instrs[i].arg2) {
+        // Replace all uses of instrs[j].result with instrs[i].result
+        for (const k of instrs) {
+          if (k.arg1===instrs[j].result) k.arg1=instrs[i].result;
+          if (k.arg2===instrs[j].result) k.arg2=instrs[i].result;
+        }
+        instrs[j].dead=true; instrs[j].opt='CSE'; cseCount++;
+      }
+    }
+  }
+
+  // Pass 4: Dead Code Elimination
+  const used = new Set();
+  for (const ins of instrs) {
+    if (!ins.dead) { used.add(ins.arg1); if(ins.arg2) used.add(ins.arg2); }
+  }
+  for (const ins of instrs) {
+    if (ins.dead) continue;
+    if (ins.result.startsWith('t') && !used.has(ins.result) && ins.result !== '__print__') {
+      ins.dead=true; ins.opt='Dead Code'; deadCount++;
+    }
+  }
+
+  return { instrs, stats:{foldCount,deadCount,cseCount,strCount} };
+}
+
+// ----------------------------------------------------------------
+// STAGE 6: OUTPUT SIMULATION
+// ----------------------------------------------------------------
+function simulate(instrs) {
+  const mem = {};
+  const out = [];
+  const labels = {};
+  instrs.forEach((ins,i)=>{ if(ins.result.endsWith(':')&&!ins.arg1) labels[ins.result.slice(0,-1)]=i; });
+
+  const resolve = t => {
+    if (t===undefined||t==='') return 0;
+    const n = Number(t);
+    return isNaN(n) ? (mem[t]??0) : n;
+  };
+  const evalOp = (a,op,b) => {
+    if (op==='+') return a+b;
+    if (op==='-') return a-b;
+    if (op==='*') return a*b;
+    if (op==='/'&&b!==0) return a/b;
+    if (op==='<<') return a<<b;
+    if (op==='>>') return a>>b;
+    if (op==='==') return a===b?1:0;
+    if (op==='!=') return a!==b?1:0;
+    if (op==='<') return a<b?1:0;
+    if (op==='>') return a>b?1:0;
+    return 0;
+  };
+
+  let pc=0, safety=0;
+  while (pc < instrs.length && safety++ < 10000) {
+    const ins = instrs[pc];
+    if (ins.dead) { pc++; continue; }
+    if (ins.result.endsWith(':')&&!ins.arg1) { pc++; continue; }
+    if (ins.op==='goto') { pc=labels[ins.arg1]??pc+1; continue; }
+    if (ins.op==='if_false_goto') {
+      pc = resolve(ins.arg1) ? pc+1 : (labels[ins.arg2]??pc+1); continue;
+    }
+    if (ins.result==='__print__') {
+      out.push(String(resolve(ins.arg1))); pc++; continue;
+    }
+    if (ins.op && ins.arg2!=='') {
+      mem[ins.result] = evalOp(resolve(ins.arg1), ins.op, resolve(ins.arg2));
+    } else {
+      mem[ins.result] = resolve(ins.arg1||ins.result);
+    }
+    pc++;
+  }
+  return {out, mem};
+}
+
+// ----------------------------------------------------------------
+// STAGE 7: FLOWCHART SVG
+// ----------------------------------------------------------------
+function generateFlowchart(ast) {
+  const shapes = [], edges = [];
+  const W=160, H=50, XGAP=200, YGAP=100;
+
+  function walk(node, depth, xOffset, parentId) {
+    if (!node) return;
+    const id = 's'+shapes.length;
+    const x = 300 + xOffset;
+    const y = 60 + depth * YGAP;
+    let kind='rect', label=node.val||node.kind;
+    if (node.kind==='PROGRAM') kind='oval';
+    else if (node.kind==='CONTROL') kind='diamond';
+    else if (node.kind==='PRINT') kind='parallelogram';
+    else if (node.kind==='BINOP') kind='rect';
+    shapes.push({id, x, y, kind, label:label.length>18?label.slice(0,18)+'…':label, nodeKind:node.kind});
+    if (parentId) edges.push({from:parentId, to:id, label:''});
+    if (node.left) walk(node.left, depth+1, xOffset-80, id);
+    if (node.right) walk(node.right, depth+1, xOffset+80, id);
+    if (node.next) walk(node.next, depth, xOffset, parentId);
+  }
+  walk(ast, 0, 0, null);
+
+  // Build SVG
+  const svgH = Math.max(...shapes.map(s=>s.y)) + 120;
+  let svg = `<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="${svgH}" viewBox="0 0 700 ${svgH}">
+<defs>
+  <marker id="arr" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+    <path d="M0,0 L0,6 L8,3 z" fill="#475569"/>
+  </marker>
+</defs>`;
+
+  // Draw edges first
+  for (const e of edges) {
+    const f = shapes.find(s=>s.id===e.from);
+    const t = shapes.find(s=>s.id===e.to);
+    if (!f||!t) continue;
+    svg += `<path d="M${f.x},${f.y+25} L${t.x},${t.y-25}" stroke="#1e2a3a" stroke-width="2" fill="none" marker-end="url(#arr)"/>`;
+  }
+
+  // Draw shapes
+  for (const s of shapes) {
+    const {x,y,kind,label,nodeKind} = s;
+    let fill='#151a22', stroke='#1e2a3a', textColor='#94a3b8';
+    if (nodeKind==='PROGRAM') { fill='#0c1a0c'; stroke='#10b981'; textColor='#34d399'; }
+    else if (nodeKind==='DECL') { fill='#0c1020'; stroke='#7c3aed'; textColor='#a78bfa'; }
+    else if (nodeKind==='ASSIGN') { fill='#100c00'; stroke='#f59e0b'; textColor='#fbbf24'; }
+    else if (nodeKind==='BINOP') { fill='#0c1520'; stroke='#00d4ff'; textColor='#00d4ff'; }
+    else if (nodeKind==='PRINT') { fill='#0a1020'; stroke='#60a5fa'; textColor='#60a5fa'; }
+    else if (nodeKind==='CONTROL') { fill='#1a0c10'; stroke='#f87171'; textColor='#f87171'; }
+    else if (nodeKind==='NUM') { fill='#0a1a0a'; stroke='#10b981'; textColor='#34d399'; }
+    else if (nodeKind==='IDENT') { fill='#0c1520'; stroke='#00d4ff'; textColor='#67e8f9'; }
+
+    if (kind==='oval') {
+      svg += `<ellipse cx="${x}" cy="${y}" rx="75" ry="22" fill="${fill}" stroke="${stroke}" stroke-width="1.5"/>
+<text x="${x}" y="${y}" text-anchor="middle" dominant-baseline="middle" fill="${textColor}" font-family="JetBrains Mono,monospace" font-size="11">${label}</text>`;
+    } else if (kind==='diamond') {
+      const pts = `${x},${y-28} ${x+75},${y} ${x},${y+28} ${x-75},${y}`;
+      svg += `<polygon points="${pts}" fill="${fill}" stroke="${stroke}" stroke-width="1.5"/>
+<text x="${x}" y="${y}" text-anchor="middle" dominant-baseline="middle" fill="${textColor}" font-family="JetBrains Mono,monospace" font-size="10">${label}</text>`;
+    } else if (kind==='parallelogram') {
+      const pts = `${x-65},${y-20} ${x+75},${y-20} ${x+65},${y+20} ${x-75},${y+20}`;
+      svg += `<polygon points="${pts}" fill="${fill}" stroke="${stroke}" stroke-width="1.5"/>
+<text x="${x}" y="${y}" text-anchor="middle" dominant-baseline="middle" fill="${textColor}" font-family="JetBrains Mono,monospace" font-size="10">${label}</text>`;
+    } else {
+      // Rectangle
+      svg += `<rect x="${x-70}" y="${y-20}" width="140" height="40" rx="4" fill="${fill}" stroke="${stroke}" stroke-width="1.5"/>
+<text x="${x}" y="${y}" text-anchor="middle" dominant-baseline="middle" fill="${textColor}" font-family="JetBrains Mono,monospace" font-size="10">${label}</text>`;
+    }
+  }
+  svg += '</svg>';
+  return svg;
+}
+
+// ================================================================
+// RENDERING FUNCTIONS
+// ================================================================
+
+function renderLexer(tokens) {
+  const typeCount = {};
+  tokens.forEach(t => { typeCount[t.type] = (typeCount[t.type]||0)+1; });
+  const colors = {KEYWORD:'#7c3aed',IDENTIFIER:'#00d4ff',OPERATOR:'#f59e0b',CONSTANT:'#10b981',SYMBOL:'#64748b'};
+
+  let statsHtml = `
+    <div class="stat-card"><div class="stat-num" style="color:var(--accent)">${tokens.length}</div><div class="stat-label">Total Tokens</div></div>
+    ${Object.entries(typeCount).map(([t,c])=>`<div class="stat-card"><div class="stat-num" style="color:${colors[t]||'white'}">${c}</div><div class="stat-label">${t}</div></div>`).join('')}
+  `;
+  document.getElementById('lex-stats').innerHTML = statsHtml;
+
+  let html = '';
+  tokens.forEach((t,i) => {
+    html += `<tr>
+      <td>${i+1}</td>
+      <td style="font-family:'JetBrains Mono',monospace;font-weight:600">${escHtml(t.value)}</td>
+      <td><span class="tok tok-${t.type}">${t.type}</span></td>
+      <td style="color:var(--text3)">${t.desc}</td>
+    </tr>`;
+  });
+  document.getElementById('lex-tbody').innerHTML = html;
+}
+
+function renderSymbolTable(syms) {
+  let html = '';
+  syms.forEach((s,i) => {
+    html += `<tr>
+      <td>${i+1}</td>
+      <td style="color:var(--accent);font-family:'JetBrains Mono',monospace;font-weight:600">${escHtml(s.name)}</td>
+      <td><span class="tok tok-KEYWORD">${s.type}</span></td>
+      <td style="color:var(--text3)">${s.kind}</td>
+      <td><span class="scope-global">${s.scope}</span></td>
+      <td style="color:var(--accent3);font-family:'JetBrains Mono',monospace">${s.value}</td>
+      <td class="hex" style="font-family:'JetBrains Mono',monospace">${s.addr}</td>
+    </tr>`;
+  });
+  document.getElementById('sym-tbody').innerHTML = html;
+}
+
+function renderSyntax(results) {
+  const bnfRules = `<strong>BNF Grammar Rules:</strong><br>
+Rule 1: declaration → KEYWORD IDENTIFIER = literal ;<br>
+Rule 2: declaration → KEYWORD IDENTIFIER = IDENTIFIER OP CONSTANT ;<br>
+Rule 3: assignment → IDENTIFIER = expr ;<br>
+Rule 4: expr → operand OP operand<br>
+...and 6 more patterns`;
+  document.getElementById('bnf-rules').innerHTML = bnfRules;
+
+  let html = '';
+  results.forEach((r,i) => {
+    const cls = r.valid ? 'syntax-valid' : 'syntax-invalid';
+    const icon = r.valid ? '✓' : '✗';
+    html += `<div class="syntax-result ${cls}">
+      <strong>${icon} Stmt ${i+1}:</strong> <code>${escHtml(r.stmt)}</code><br>
+      <span style="color:${r.valid?'#34d399':'#f87171'}">${r.message}</span>
+      <div class="sig">Signature: ${escHtml(r.sig)}</div>
+    </div>`;
+  });
+  document.getElementById('syntax-results').innerHTML = html;
+}
+
+function renderAST(ast) {
+  const svg = document.getElementById('ast-svg');
+  // Build simple SVG tree
+  const nodes = [], edges2 = [];
+  let idCount = 0;
+  const COLORS = {
+    PROGRAM:'#10b981', DECL:'#7c3aed', ASSIGN:'#f59e0b',
+    BINOP:'#00d4ff', NUM:'#34d399', IDENT:'#67e8f9',
+    PRINT:'#60a5fa', CONTROL:'#f87171', STMT:'#94a3b8'
+  };
+
+  function collectNodes(node, depth, xIndex, maxWidth) {
+    if (!node) return;
+    const id = idCount++;
+    const x = 80 + xIndex * (600 / Math.max(maxWidth,1));
+    const y = 50 + depth * 80;
+    nodes.push({id, x, y, kind:node.kind, val:node.val||node.kind, color:COLORS[node.kind]||'#94a3b8'});
+    if (node.left) {
+      const childId = idCount;
+      collectNodes(node.left, depth+1, xIndex*2, maxWidth*2);
+      edges2.push({from:id, to:childId});
+    }
+    if (node.right) {
+      const childId = idCount;
+      collectNodes(node.right, depth+1, xIndex*2+1, maxWidth*2);
+      edges2.push({from:id, to:childId});
+    }
+    // next siblings as children of root
+    if (node.next) {
+      const childId = idCount;
+      collectNodes(node.next, depth, xIndex+1, maxWidth+1);
+      edges2.push({from:id, to:childId, dashed:true});
+    }
+  }
+  collectNodes(ast, 0, 0, 1);
+
+  const maxY = Math.max(...nodes.map(n=>n.y), 200) + 60;
+  let svgStr = `<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="${maxY}" viewBox="0 0 700 ${maxY}">
+<defs>
+  <marker id="a2" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+    <path d="M0,0 L0,6 L8,3 z" fill="#334155"/>
+  </marker>
+</defs>`;
+
+  // Edges
+  for (const e of edges2) {
+    const f=nodes[e.from], t=nodes[e.to];
+    if (!f||!t) continue;
+    const dash = e.dashed ? 'stroke-dasharray="4,4"' : '';
+    svgStr += `<line x1="${f.x}" y1="${f.y+18}" x2="${t.x}" y2="${t.y-18}" stroke="#1e2a3a" stroke-width="1.5" ${dash} marker-end="url(#a2)"/>`;
+  }
+
+  // Nodes
+  for (const n of nodes) {
+    const lbl = (n.val||n.kind).length>14 ? (n.val||n.kind).slice(0,14)+'…' : (n.val||n.kind);
+    svgStr += `<g>
+<rect x="${n.x-55}" y="${n.y-18}" width="110" height="36" rx="6" fill="#0f1218" stroke="${n.color||'#1e2a3a'}" stroke-width="1.5"/>
+<text x="${n.x}" y="${n.y-4}" text-anchor="middle" fill="${n.color||'#94a3b8'}" font-family="JetBrains Mono,monospace" font-size="9" font-weight="700">${escHtml(n.kind)}</text>
+<text x="${n.x}" y="${n.y+8}" text-anchor="middle" fill="#e2e8f0" font-family="JetBrains Mono,monospace" font-size="10">${escHtml(lbl)}</text>
+</g>`;
+  }
+  svgStr += '</svg>';
+  svg.outerHTML = svgStr;
+  // Re-set id
+  document.querySelector('.stage-output#out-3 svg') || (document.getElementById('ast-svg').outerHTML = svgStr);
+}
+
+function renderTAC(raw, optimized) {
+  const {instrs, stats} = optimized;
+  const optColors = {
+    'Const Fold':'opt-fold','Dead Code':'opt-dead','CSE':'opt-cse','Str Reduce':'opt-str'
+  };
+
+  // Summary
+  const sum = [
+    {label:'Constant Folding', count:stats.foldCount, cls:'opt-fold'},
+    {label:'Dead Code Elim.', count:stats.deadCount, cls:'opt-dead'},
+    {label:'CSE', count:stats.cseCount, cls:'opt-cse'},
+    {label:'Strength Reduction', count:stats.strCount, cls:'opt-str'},
+  ];
+  document.getElementById('opt-summary').innerHTML = sum.map(s=>
+    `<div class="opt-item ${s.cls}">${s.count} × ${s.label}</div>`
+  ).join('');
+
+  // Raw TAC
+  let rawHtml = '';
+  raw.forEach((ins,i)=>{
+    rawHtml += `<tr>
+      <td style="color:var(--text3)">${i+1}</td>
+      <td style="color:var(--accent);font-family:'JetBrains Mono',monospace">${ins.result}</td>
+      <td style="font-family:'JetBrains Mono',monospace">${escHtml(ins.arg1)}</td>
+      <td style="color:#fbbf24;font-family:'JetBrains Mono',monospace">${escHtml(ins.op)}</td>
+      <td style="font-family:'JetBrains Mono',monospace">${escHtml(ins.arg2)}</td>
+    </tr>`;
+  });
+  document.getElementById('tac-raw-tbody').innerHTML = rawHtml;
+
+  // Optimized TAC
+  let optHtml = '';
+  instrs.forEach((ins,i)=>{
+    const rowStyle = ins.dead ? 'opacity:0.35;text-decoration:line-through' : '';
+    const badgeCls = ins.opt ? optColors[ins.opt]||'opt-none' : 'opt-none';
+    const badgeLabel = ins.opt || 'None';
+    optHtml += `<tr style="${rowStyle}">
+      <td style="color:var(--text3)">${i+1}</td>
+      <td style="color:var(--accent);font-family:'JetBrains Mono',monospace">${ins.result}</td>
+      <td style="font-family:'JetBrains Mono',monospace">${escHtml(ins.arg1)}</td>
+      <td style="color:#fbbf24;font-family:'JetBrains Mono',monospace">${escHtml(ins.op)}</td>
+      <td style="font-family:'JetBrains Mono',monospace">${escHtml(ins.arg2)}</td>
+      <td><span class="opt-badge ${badgeCls}">${badgeLabel}</span></td>
+    </tr>`;
+  });
+  document.getElementById('tac-opt-tbody').innerHTML = optHtml;
+}
+
+function renderOutput(simResult) {
+  const {out, mem} = simResult;
+  let termHtml = `<span class="terminal-prompt">$ </span><span class="terminal-info">run compiler\n</span>`;
+  termHtml += `<span class="terminal-info">[Stage 6 — Output Simulation]\n\n</span>`;
+
+  if (out.length === 0) {
+    termHtml += `<span class="terminal-info">(no print statements in source — add printf(result) to see output)\n</span>`;
+  } else {
+    out.forEach(line => {
+      termHtml += `<span class="terminal-output">${escHtml(line)}\n</span>`;
+    });
+  }
+  termHtml += `\n<span class="terminal-info">[Program exited with code 0]\n</span>`;
+  termHtml += `<span class="terminal-prompt">$ </span><span class="terminal-cursor"></span>`;
+  document.getElementById('terminal-body').innerHTML = termHtml;
+
+  // Memory table
+  const userVars = Object.entries(mem).filter(([k])=>!k.startsWith('t')&&!k.startsWith('__'));
+  let memHtml = userVars.map(([k,v])=>`<tr>
+    <td style="color:var(--accent);font-family:'JetBrains Mono',monospace">${k}</td>
+    <td style="color:var(--accent3);font-family:'JetBrains Mono',monospace">${v}</td>
+    <td style="color:var(--text3)">number</td>
+  </tr>`).join('');
+  if (!memHtml) memHtml = `<tr><td colspan="3" style="color:var(--text3);text-align:center">No variables evaluated</td></tr>`;
+  document.getElementById('mem-tbody').innerHTML = memHtml;
+}
+
+function renderFlowchart(ast) {
+  const svg = generateFlowchart(ast);
+  document.getElementById('flowchart-svg').outerHTML = svg.replace('<svg ', '<svg id="flowchart-svg" ');
+}
+
+// ================================================================
+// MAIN COMPILE FUNCTION
+// ================================================================
+function compile() {
+  const src = document.getElementById('code-editor').value.trim();
+  if (!src) { showError('Please enter some source code first!'); return null; }
+
+  try {
+    const tokens = tokenize(src, currentLang);
+    if (tokens.length === 0) { showError('No tokens found. Please enter valid code.'); return null; }
+
+    const symTable = buildSymbolTable(tokens);
+    const syntaxResults = syntaxAnalysis(tokens);
+    const ast = buildAST(tokens);
+    const rawTAC = generateTAC(ast);
+    const optimized = optimizeTAC(rawTAC);
+    const simResult = simulate(optimized.instrs);
+
+    return { tokens, symTable, syntaxResults, ast, rawTAC, optimized, simResult };
+  } catch(e) {
+    showError('Compiler error: ' + e.message);
+    return null;
+  }
+}
+
+function runAll() {
+  const r = compile();
+  if (!r) return;
+  compileResults = r;
+  currentStep = 6;
+
+  renderLexer(r.tokens);
+  renderSymbolTable(r.symTable);
+  renderSyntax(r.syntaxResults);
+
+  // AST
+  renderTAC(r.rawTAC, r.optimized);
+  renderOutput(r.simResult);
+  renderFlowchart(r.ast);
+
+  // Rebuild AST SVG
+  setTimeout(() => {
+    const svg = document.getElementById('ast-svg') || document.querySelector('#out-3 svg');
+    if (svg) {
+      const nodes = [], edges2 = [];
+      let idCount = 0;
+      const COLORS = {PROGRAM:'#10b981',DECL:'#7c3aed',ASSIGN:'#f59e0b',BINOP:'#00d4ff',NUM:'#34d399',IDENT:'#67e8f9',PRINT:'#60a5fa',CONTROL:'#f87171',STMT:'#94a3b8'};
+      function cn(node,d,xi,mw) {
+        if(!node)return; const id=idCount++;
+        const x=60+xi*(580/Math.max(mw,1)), y=50+d*80;
+        nodes.push({id,x,y,kind:node.kind,val:node.val||node.kind,color:COLORS[node.kind]||'#94a3b8'});
+        if(node.left){const c=idCount;cn(node.left,d+1,xi*2,mw*2);edges2.push({from:id,to:c});}
+        if(node.right){const c=idCount;cn(node.right,d+1,xi*2+1,mw*2);edges2.push({from:id,to:c});}
+        if(node.next){const c=idCount;cn(node.next,d,xi+1,mw+1);edges2.push({from:id,to:c,dashed:true});}
+      }
+      cn(r.ast,0,0,1);
+      const maxY=Math.max(...nodes.map(n=>n.y),200)+60;
+      let ss=`<svg id="ast-svg" xmlns="http://www.w3.org/2000/svg" width="100%" height="${maxY}" viewBox="0 0 700 ${maxY}"><defs><marker id="a2" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L8,3 z" fill="#334155"/></marker></defs>`;
+      for(const e of edges2){const f=nodes[e.from],t=nodes[e.to];if(!f||!t)continue;const da=e.dashed?'stroke-dasharray="4,4"':'';ss+=`<line x1="${f.x}" y1="${f.y+18}" x2="${t.x}" y2="${t.y-18}" stroke="#1e2a3a" stroke-width="1.5" ${da} marker-end="url(#a2)"/>`;}
+      for(const n of nodes){const lb=(n.val||n.kind).length>14?(n.val||n.kind).slice(0,14)+'…':(n.val||n.kind);ss+=`<g><rect x="${n.x-55}" y="${n.y-18}" width="110" height="36" rx="6" fill="#0f1218" stroke="${n.color||'#1e2a3a'}" stroke-width="1.5"/><text x="${n.x}" y="${n.y-4}" text-anchor="middle" fill="${n.color||'#94a3b8'}" font-family="JetBrains Mono,monospace" font-size="9" font-weight="700">${escHtml(n.kind)}</text><text x="${n.x}" y="${n.y+8}" text-anchor="middle" fill="#e2e8f0" font-family="JetBrains Mono,monospace" font-size="10">${escHtml(lb)}</text></g>`;}
+      ss+='</svg>';
+      document.getElementById('out-3').innerHTML = `<div class="stage-header"><div class="stage-title" style="color:#34d399">Stage 4 — Parse Tree / AST</div><div class="stage-desc">Abstract Syntax Tree rendered as interactive SVG diagram</div></div>` + ss;
+    }
+  }, 100);
+
+  // Mark all done
+  for (let i=0;i<7;i++) {
+    document.getElementById('sdot-'+i).className='stage-dot done';
+    const tab = document.getElementById('tab-'+i);
+    if (tab) tab.classList.add('done');
+  }
+  showTab(0);
+}
+
+function runStep() {
+  if (currentStep < 6) {
+    // Compile all first if needed
+    if (!compileResults) {
+      const r = compile();
+      if (!r) return;
+      compileResults = r;
+      renderLexer(r.tokens);
+      renderSymbolTable(r.symTable);
+      renderSyntax(r.syntaxResults);
+      renderTAC(r.rawTAC, r.optimized);
+      renderOutput(r.simResult);
+      renderFlowchart(r.ast);
+    }
+    currentStep++;
+    showStage(currentStep);
+    document.getElementById('sdot-'+currentStep).className='stage-dot active';
+    for(let i=0;i<currentStep;i++) document.getElementById('sdot-'+i).className='stage-dot done';
+    const tab = document.getElementById('tab-'+currentStep);
+    if (tab) tab.classList.add('done');
+  }
+}
+
+// ================================================================
+// UI HELPERS
+// ================================================================
+let currentTab = 'welcome';
+
+function showTab(id) {
+  document.querySelectorAll('.stage-output').forEach(el=>el.classList.remove('active'));
+  document.querySelectorAll('.stage-tab').forEach(el=>el.classList.remove('active'));
+  if (id === 'welcome') {
+    document.getElementById('out-welcome').classList.add('active');
+    document.getElementById('tab-welcome').classList.add('active');
+  } else {
+    document.getElementById('out-'+id).classList.add('active');
+    document.getElementById('tab-'+id).classList.add('active');
+  }
+  currentTab = id;
+}
+
+function showStage(i) {
+  showTab(i);
+  document.querySelectorAll('.stage-dot').forEach((d,idx)=>{
+    if(idx===i) d.classList.add('active'); else d.classList.remove('active');
+  });
+}
+
+function setLang(lang) {
+  currentLang = lang;
+  document.getElementById('btn-c').classList.toggle('active', lang==='c');
+  document.getElementById('btn-py').classList.toggle('active', lang==='py');
+  if (lang==='py') {
+    document.getElementById('code-editor').value = `a = 10\nb = a + 5\nc = 3 + 4\nresult = b + c\nprint(result)`;
+  } else {
+    document.getElementById('code-editor').value = `int a = 10;\nfloat b = a + 5;\nint c = 3 + 4;\nint x = a * 2;\nint result = c + x;`;
+  }
+  updateLineNums();
+}
+
+function updateLineNums() {
+  const lines = document.getElementById('code-editor').value.split('\n').length;
+  document.getElementById('line-nums').innerHTML = Array.from({length:lines},(_,i)=>i+1).join('<br>');
+}
+
+function handleTab(e) {
+  if (e.key==='Tab') {
+    e.preventDefault();
+    const ta=document.getElementById('code-editor');
+    const s=ta.selectionStart, end=ta.selectionEnd;
+    ta.value=ta.value.substring(0,s)+'    '+ta.value.substring(end);
+    ta.selectionStart=ta.selectionEnd=s+4;
+  }
+}
+
+function showError(msg) {
+  const toast = document.getElementById('error-toast');
+  toast.textContent = '⚠ ' + msg;
+  toast.style.display='block';
+  setTimeout(()=>toast.style.display='none', 4000);
+}
+
+function escHtml(s) {
+  if (!s) return '';
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// Init
+updateLineNums();
+document.getElementById('tab-welcome').classList.add('active');
+</script>
+</body>
+</html>
